@@ -90,14 +90,15 @@ def do_unix_arping(ip_destinations, timeout=0.01):
 
 
 def _send_one_mac_arp(ip_address, timeout=0.01):
+    arp = shutil.which("arp") or "/usr/sbin/arp"
     # Remove any existing entry
-    subprocess.run(["arp", "-d", ip_address], stdout=DEVNULL, stderr=DEVNULL)
+    subprocess.run([arp, "-d", ip_address], stdout=DEVNULL, stderr=DEVNULL)
     # Now ping the destination
     try:
         ping.do_one("%s" % ip_address, timeout)
     except Exception:
         pass  # Timeout
-    p = subprocess.run(["arp", "-n", ip_address], capture_output=True, text=True)
+    p = subprocess.run([arp, "-n", ip_address], capture_output=True, text=True)
     my_match = re.search(r"(([a-fA-F\d]{1,2}\:){5}[a-fA-F\d]{1,2})", p.stdout)
     if my_match:
         return _pad_mac_string(my_match.groups()[0])
