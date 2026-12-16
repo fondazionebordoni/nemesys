@@ -25,7 +25,9 @@ import queue
 import re
 import socket
 import struct
-from subprocess import PIPE, Popen
+import shutil
+import subprocess
+from subprocess import DEVNULL
 from threading import Thread
 
 from common import ping
@@ -89,16 +91,14 @@ def do_unix_arping(ip_destinations, timeout=0.01):
 
 def _send_one_mac_arp(ip_address, timeout=0.01):
     # Remove any existing entry
-    pid = Popen(["arp", "-d", ip_address], stdout=PIPE, stderr=PIPE, text=True)
-    pid.communicate()[0]
+    subprocess.run(["arp", "-d", ip_address], stdout=DEVNULL, stderr=DEVNULL)
     # Now ping the destination
     try:
         ping.do_one("%s" % ip_address, timeout)
     except Exception:
         pass  # Timeout
-    pid = Popen(["arp", "-n", ip_address], stdout=PIPE, stderr=PIPE, text=True)
-    s = pid.communicate()[0]
-    my_match = re.search(r"(([a-fA-F\d]{1,2}\:){5}[a-fA-F\d]{1,2})", s)
+    p = subprocess.run(["arp", "-n", ip_address], capture_output=True, text=True)
+    my_match = re.search(r"(([a-fA-F\d]{1,2}\:){5}[a-fA-F\d]{1,2})", p.stdout)
     if my_match:
         return _pad_mac_string(my_match.groups()[0])
 
